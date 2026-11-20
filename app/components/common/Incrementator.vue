@@ -1,5 +1,5 @@
 <template>
-	<span ref="element">{{ displayedValue }}</span>
+	<span ref="element">{{ displayedValue.toLocaleString('ru-RU', { maximumFractionDigits: progress < 1 ? 0 : 20 }) }}</span>
 </template>
 
 <script lang="ts" setup>
@@ -10,54 +10,46 @@ const props = defineProps({
 });
 
 const displayedValue = ref(0); // Текущее значение для отображения
-const startTime = ref<number | null>(null); // Время начала анимации
+const progress = ref(0); // Прогресс текущей анимации от 0 до 1
 const element = ref<HTMLElement | null>(null); // Ссылка на DOM-элемент
 let observer: IntersectionObserver | null = null;
+let visible = false; // Элемент хотя бы раз попал в область видимости
+let frameId: number | null = null;
 
-const animate = (timestamp: number) => {
-	if (!startTime.value) startTime.value = timestamp; // Устанавливаем начальное время
-	const elapsed = timestamp - startTime.value; // Время с начала анимации
-	const progress = Math.min(elapsed / props.duration, 1); // Прогресс от 0 до 1
-
-	displayedValue.value = Math.round(props.value * progress); // Вычисляем текущее значение
-
-	if (progress < 1) {
-		requestAnimationFrame(animate); // Продолжаем анимацию
-	}
-};
-
+// Анимирует от текущего отображаемого значения к props.value
 const startAnimation = () => {
-	if (startTime.value === null) {
-		requestAnimationFrame(animate); // Запускаем анимацию
-	}
-};
+	if (frameId !== null) cancelAnimationFrame(frameId);
+	const from = displayedValue.value;
+	const to = props.value;
+	let startTime: number | null = null;
+	progress.value = 0;
 
-const handleIntersection = (entries: IntersectionObserverEntry[]) => {
-	entries.forEach((entry) => {
-		if (entry.isIntersecting) {
-			startAnimation(); // Начинаем анимацию, если элемент появился в области видимости
-			observer?.disconnect(); // Отключаем наблюдатель, чтобы анимация запускалась только один раз
-		}
-	});
+	const animate = (timestamp: number) => {
+		if (startTime === null) startTime = timestamp;
+		progress.value = Math.min((timestamp - startTime) / props.duration, 1);
+		displayedValue.value = progress.value < 1 ? from + (to - from) * progress.value : to;
+		frameId = progress.value < 1 ? requestAnimationFrame(animate) : null;
+	};
+	frameId = requestAnimationFrame(animate);
 };
 
 onMounted(() => {
-	if (element.value) {
-		observer = new IntersectionObserver(handleIntersection, {
-			root: null, // Вся область просмотра
-			threshold: 0.1, // 10% элемента должно быть видно
-		});
-		observer.observe(element.value); // Начинаем наблюдение за элементом
-	}
+	if (!element.value) return;
+	observer = new IntersectionObserver(entries => {
+		if (!entries.some(entry => entry.isIntersecting)) return;
+		visible = true;
+		startAnimation(); // Начинаем анимацию, когда элемент появился в области видимости
+		observer?.disconnect(); // Первая анимация запускается только один раз
+	}, { threshold: 0.1 });
+	observer.observe(element.value);
 });
 
 onBeforeUnmount(() => {
-	observer?.disconnect(); // Очищаем наблюдатель при удалении компонента
+	observer?.disconnect();
+	if (frameId !== null) cancelAnimationFrame(frameId);
 });
 
 watch(() => props.value, () => {
-	startTime.value = null;
-	displayedValue.value = 0;
-	startAnimation();
+	if (visible) startAnimation(); // Иначе анимация стартует при появлении элемента
 });
 </script>

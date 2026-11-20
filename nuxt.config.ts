@@ -35,7 +35,8 @@ export default defineNuxtConfig({
 			API_BASE_URL: process.env.NUXT_PUBLIC_API_BASE_URL ?? 'https://api.gazprom.kg/api',
 			CALL_GAS_BASE_URL: process.env.NUXT_PUBLIC_CALL_GAS_BASE_URL ?? 'https://api.gazprom.kg/api',
 			PORTAL_BASE_URL: process.env.NUXT_PUBLIC_PORTAL_BASE_URL ?? 'https://api.gazprom.kg/api',
-			NOTIFICATIONS_WS_URL: process.env.NUXT_PUBLIC_NOTIFICATIONS_WS_URL ?? 'wss://192.168.50.84:3333/notifications',
+			NOTIFICATIONS_WS_URL: process.env.NUXT_PUBLIC_NOTIFICATIONS_WS_URL ?? 'wss://api.gazprom.kg/notifications',
+			STATISTICS_WS_URL: process.env.NUXT_PUBLIC_STATISTICS_WS_URL ?? 'wss://api.gazprom.kg/statistics',
 		},
 	},
 	fonts: {

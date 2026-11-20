@@ -35,7 +35,7 @@
 					<div class="sp-spacer"></div>
 					<div v-if="sector" class="sp-summary-item">
 						<div class="sp-summary-label">Прогресс</div>
-						<div class="sp-summary-value">{{ sector.statistics.collectedReadings }} / {{ sector.statistics.collectedReadings + sector.statistics.remainingReadings }} ({{ toPercent(sector.statistics.collectedReadings, sector.statistics.collectedReadings + sector.statistics.remainingReadings) }}%)</div>
+						<div class="sp-summary-value"><Incrementator :value="sector.statistics.collectedReadings"/> / {{ sector.statistics.collectedReadings + sector.statistics.remainingReadings }} (<Incrementator :value="toPercent(sector.statistics.collectedReadings, sector.statistics.collectedReadings + sector.statistics.remainingReadings)"/>%)</div>
 						<BaseProgressBar class="sp-progress-line" :percent="toPercent(sector.statistics.collectedReadings, sector.statistics.collectedReadings + sector.statistics.remainingReadings)" height=".55em" color="#2563eb"/>
 					</div>
 				</template>
@@ -67,7 +67,7 @@
 								<div v-for="street of route.streets" :key="street.street" class="sp-street"><span>{{ street.street }}</span><span>{{ street.subscriberCount }} аб.</span></div>
 							</div>
 							<div class="sp-route-progress">
-								<div class="sp-route-progress-header"><span>Собрано: <span class="sp-route-progress-count">{{ route.statistics.collectedReadings }} / {{ route.statistics.subscriberCount }}</span></span><span>{{ toPercent(route.statistics.collectedReadings, route.statistics.subscriberCount) }}%</span></div>
+								<div class="sp-route-progress-header"><span>Собрано: <span class="sp-route-progress-count"><Incrementator :value="route.statistics.collectedReadings"/> / {{ route.statistics.subscriberCount }}</span></span><span><Incrementator :value="toPercent(route.statistics.collectedReadings, route.statistics.subscriberCount)"/>%</span></div>
 								<BaseProgressBar :percent="toPercent(route.statistics.collectedReadings, route.statistics.subscriberCount)" height=".45em" color="#2563eb"/>
 							</div>
 						</BaseIsland>
@@ -85,6 +85,7 @@ import BaseIsland from '~/components/common/base/BaseIsland.vue';
 import BaseTabs from '~/components/common/base/BaseTabs.vue';
 import BaseProgressBar from '~/components/common/base/charts/BaseProgressBar.vue';
 import BaseSkeleton from '~/components/common/base/BaseSkeleton.vue';
+import Incrementator from '~/components/common/Incrementator.vue';
 import { useFieldworksStore } from '~/stores/FieldworksStore';
 import type { ControllerArea } from '~/types/Portal';
 

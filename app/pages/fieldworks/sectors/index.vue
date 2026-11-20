@@ -20,6 +20,8 @@ const { layout } = useLayout('controllers');
 const route = useRoute();
 const { $flags } = useNuxtApp();
 const fieldworksStore = useFieldworksStore();
+onMounted(fieldworksStore.connectStatistics); // Живое обновление статистики участков
+onBeforeUnmount(fieldworksStore.disconnectStatistics);
 if (typeof route.query.controller === 'string' && Number.isFinite(Number(route.query.controller))) {
 	fieldworksStore.controllerSelection = {
 		id: Number(route.query.controller),

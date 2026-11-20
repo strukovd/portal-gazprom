@@ -12,16 +12,16 @@
 			<div class="sm-progress">
 				<div class="sm-progress-head">
 					<span>Общий прогресс дня</span>
-					<b>{{ statistics.totalCollectedReadings }}/{{ statistics.totalSubscribers }}</b>
+					<b><Incrementator :value="statistics.totalCollectedReadings"/>/{{ statistics.totalSubscribers }}</b>
 				</div>
 				<BaseProgressBar :percent="statistics.totalCollectionPercentage" height=".65em" bgColor="#fff2" color="#fff"/>
 				<div class="sm-progress-foot">
-					<span>{{ statistics.totalCollectionPercentage }}% выполнено</span>
-					<span>{{ statistics.totalRemainingReadings }} осталось</span>
+					<span><Incrementator :value="statistics.totalCollectionPercentage"/>% выполнено</span>
+					<span><Incrementator :value="statistics.totalRemainingReadings"/> осталось</span>
 				</div>
 				<div class="sm-progress-foot">
 					<span>Расход газа</span>
-					<b>{{ statistics.consumptionCount?.toLocaleString('ru-RU', { maximumFractionDigits: 20 }) ?? 'Не указано' }} м³</b>
+					<b><template v-if="statistics.consumptionCount != null"><Incrementator :value="statistics.consumptionCount"/> м³</template><template v-else>Не указано</template></b>
 				</div>
 			</div>
 		</header>
@@ -64,11 +64,11 @@
 					</div>
 					<div class="sm-area-progress">
 						<BaseProgressBar :percent="percent(area.statistics.collectedReadings, area.statistics.collectedReadings + area.statistics.remainingReadings)" height=".45em"/>
-						<b>{{ area.statistics.collectedReadings }}/{{ area.statistics.collectedReadings + area.statistics.remainingReadings }} ({{ percent(area.statistics.collectedReadings, area.statistics.collectedReadings + area.statistics.remainingReadings) }}%)</b>
+						<b><Incrementator :value="area.statistics.collectedReadings"/>/{{ area.statistics.collectedReadings + area.statistics.remainingReadings }} (<Incrementator :value="percent(area.statistics.collectedReadings, area.statistics.collectedReadings + area.statistics.remainingReadings)"/>%)</b>
 					</div>
 					<div class="sm-area-progress">
 						<span>Расход газа</span>
-						<b>{{ area.statistics.consumptionCount?.toLocaleString('ru-RU', { maximumFractionDigits: 20 }) ?? 'Не указано' }} м³</b>
+						<b><template v-if="area.statistics.consumptionCount != null"><Incrementator :value="area.statistics.consumptionCount"/> м³</template><template v-else>Не указано</template></b>
 					</div>
 					<BaseButton prependIcon="mdi-transit-connection-variant" @click="openSector(area.areaCode)">Маршруты участка</BaseButton>
 				</BaseIsland>

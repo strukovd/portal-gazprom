@@ -36,7 +36,7 @@
 							<BaseIcon :name="item.icon" size="1.35em"/>
 						</div>
 						<div class="sp-stat-info">
-							<div class="sp-stat-value"><template v-if="item.unit">{{ item.value.toLocaleString('ru-RU', { maximumFractionDigits: 20 }) }} {{ item.unit }}</template><Incrementator v-else :value="item.value"/></div>
+							<div class="sp-stat-value"><Incrementator :value="item.value"/><template v-if="item.unit"> {{ item.unit }}</template></div>
 							<div class="sp-stat-title">{{ item.title }}</div>
 						</div>
 					</BaseIsland>
@@ -66,10 +66,10 @@
 						<div class="sp-progress">
 							<div class="sp-progress-header">
 								<span class="sp-progress-title">Общий прогресс</span>
-								<span class="sp-progress-count">{{ item.statistics.collectedReadings }}/{{ item.statistics.collectedReadings + item.statistics.remainingReadings }}</span>
+								<span class="sp-progress-count"><Incrementator :value="item.statistics.collectedReadings"/>/{{ item.statistics.collectedReadings + item.statistics.remainingReadings }}</span>
 							</div>
 							<BaseProgressBar :percent="toPercent(item.statistics.collectedReadings, item.statistics.collectedReadings + item.statistics.remainingReadings)" height=".5em" color="#2563eb"/>
-							<div class="sp-progress-percent">{{ toPercent(item.statistics.collectedReadings, item.statistics.collectedReadings + item.statistics.remainingReadings) }}%</div>
+							<div class="sp-progress-percent"><Incrementator :value="toPercent(item.statistics.collectedReadings, item.statistics.collectedReadings + item.statistics.remainingReadings)"/>%</div>
 						</div>
 
 						<div class="sp-routes">
@@ -82,15 +82,15 @@
 								<div class="sp-total-title">Маршрутов</div>
 							</div>
 							<div class="sp-total collected">
-								<div class="sp-total-value">{{ item.statistics.collectedReadings }}</div>
+								<div class="sp-total-value"><Incrementator :value="item.statistics.collectedReadings"/></div>
 								<div class="sp-total-title">Собрано</div>
 							</div>
 							<div class="sp-total missing">
-								<div class="sp-total-value">{{ item.statistics.remainingReadings }}</div>
+								<div class="sp-total-value"><Incrementator :value="item.statistics.remainingReadings"/></div>
 								<div class="sp-total-title">Не собрано</div>
 							</div>
 							<div class="sp-total consumption">
-								<div class="sp-total-value">{{ item.statistics.consumptionCount?.toLocaleString('ru-RU', { maximumFractionDigits: 20 }) ?? 'Не указано' }} м³</div>
+								<div class="sp-total-value"><template v-if="item.statistics.consumptionCount != null"><Incrementator :value="item.statistics.consumptionCount"/> м³</template><template v-else>Не указано</template></div>
 								<div class="sp-total-title">Расход газа</div>
 							</div>
 						</div>

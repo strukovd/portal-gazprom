@@ -1,5 +1,7 @@
 import { defineStore } from 'pinia';
+import type { Socket } from 'socket.io-client';
 import { portal } from '~/services/portal';
+import { statistics as statisticsService, type StatisticsUpdatePayload } from '~/services/statistics';
 import { useUserStore } from '~/stores/UserStore';
 import type { ControllerGroup, ControllerAreasPayload, RouteDetailsPayload } from '~/types/Portal';
 
@@ -17,6 +19,9 @@ export const useFieldworksStore = defineStore('fieldworks', () => {
 	let sessionId = 0;
 	const routeDetails = ref<Record<string, RouteDetailsPayload>>({});
 	const loading = ref(false);
+	let statisticsSocket: Socket | null = null;
+	let statisticsSubscribers = 0;
+	let statisticsCloseTimer: ReturnType<typeof setTimeout> | null = null;
 	watch(() => [useUserStore().userData?.id, useUserStore().token], () => {
 		sessionId++;
 		requestId++;
@@ -30,6 +35,12 @@ export const useFieldworksStore = defineStore('fieldworks', () => {
 		areasRequest = null;
 		routeDetails.value = {};
 		loading.value = false;
+		// Сменился пользователь/токен: переподключаем сокет статистики с новым токеном
+		if (statisticsSocket) {
+			statisticsSocket.close();
+			statisticsSocket = null;
+			if (statisticsSubscribers) openStatisticsSocket();
+		}
 	}, { flush: 'sync' });
 	const hasSubordinates = computed(() => controllerGroups.value.some(node => node.id !== useUserStore().userData?.id || node.children.length > 0));
 	const selectedUser = computed(() => {
@@ -156,5 +167,73 @@ export const useFieldworksStore = defineStore('fieldworks', () => {
 		return routeDetails.value[key];
 	}
 
-	return { areasData, controllerGroups, controllerSelection, selectedControllerId, areas, statistics, loading, hasSubordinates, fetchAreas, fetchForRole, fetchRoute };
+	// Тихо перезагружает уже показанные участки (без скелетона), например после переподключения сокета,
+	// чтобы подтянуть обновления, пропущенные пока сокет был отключён
+	async function refreshAreas() {
+		const name = loadedUserName.value;
+		if (!name || areasRequest || name !== userName.value) return;
+		const id = requestId;
+		const response = await portal.fetchAreas(name);
+		if (response.success && id === requestId && name === loadedUserName.value) areasData.value = response.data;
+	}
+
+	function applyStatisticsUpdate(update: StatisticsUpdatePayload) {
+		const data = currentData.value;
+		const controller = data?.controllers.find(item => String(item.controllerId) === String(update.controllerId));
+		if (!data || !controller) return;
+
+		for (const updatedArea of update.areas) {
+			const area = controller.areas.find(item => item.areaCode === updatedArea.areaCode);
+			if (!area) continue;
+			area.statistics = updatedArea.statistics;
+			for (const updatedRoute of updatedArea.routes) {
+				const route = area.routes.find(item => item.routeCode === updatedRoute.routeCode);
+				if (route) route.statistics = updatedRoute.statistics;
+			}
+		}
+
+		// overallStatistics из сокета считается по всем контроллёрам (для ADMIN) или по одному,
+		// а на странице показывается сумма по загруженным контроллёрам, поэтому пересчитываем сами
+		const loadedAreas = data.controllers.flatMap(item => item.areas);
+		const collectedReadings = loadedAreas.reduce((sum, area) => sum + area.statistics.collectedReadings, 0);
+		const remainingReadings = loadedAreas.reduce((sum, area) => sum + area.statistics.remainingReadings, 0);
+		const total = collectedReadings + remainingReadings;
+		data.overallStatistics = {
+			collectedReadings,
+			remainingReadings,
+			consumptionCount: loadedAreas.reduce((sum, area) => sum + area.statistics.consumptionCount, 0),
+			collectionPercentage: total ? Math.round(collectedReadings / total * 100) : 0,
+		};
+		data.lastUpdated = update.lastUpdated;
+	}
+
+	// Сокет статистики нужен только на страницах участков: страницы вызывают connect при монтировании
+	// и disconnect при размонтировании. Закрытие отложено, чтобы при переходе между страницами участков
+	// сокет не переподключался
+	function connectStatistics() {
+		statisticsSubscribers++;
+		if (statisticsCloseTimer) clearTimeout(statisticsCloseTimer);
+		statisticsCloseTimer = null;
+		if (!statisticsSocket) openStatisticsSocket();
+	}
+
+	function openStatisticsSocket() {
+		statisticsSocket = statisticsService.connectSocket({
+			onConnect: () => refreshAreas().catch(error => console.warn('Не удалось обновить участки после подключения сокета:', error)),
+			onUpdate: applyStatisticsUpdate,
+		});
+	}
+
+	function disconnectStatistics() {
+		statisticsSubscribers = Math.max(statisticsSubscribers - 1, 0);
+		if (statisticsSubscribers || statisticsCloseTimer) return;
+		statisticsCloseTimer = setTimeout(() => {
+			statisticsCloseTimer = null;
+			if (statisticsSubscribers) return;
+			statisticsSocket?.close();
+			statisticsSocket = null;
+		}, 1000);
+	}
+
+	return { connectStatistics, disconnectStatistics, areasData, controllerGroups, controllerSelection, selectedControllerId, areas, statistics, loading, hasSubordinates, fetchAreas, fetchForRole, fetchRoute };
 });

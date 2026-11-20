@@ -1,12 +1,13 @@
 {
   "name": "nuxt-app",
   "type": "module",
-  "version": "1.0.117",
+  "version": "1.0.119",
   "private": true,
   "scripts": {
     "build": "nuxt build",
 	"build-dev": "nuxt build --dotenv .env.dev",
     "dev": "nuxt dev --dotenv .env.dev",
+	"prod": "nuxt dev",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare"

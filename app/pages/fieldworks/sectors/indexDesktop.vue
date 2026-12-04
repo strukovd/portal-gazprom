@@ -138,9 +138,10 @@ const statsData = computed(() => {
 	return [
 		{ id: 1, title: 'Участков', value: data?.areaCount ?? 0, icon: 'mdi-layers-triple-outline', color: 'violet' },
 		{ id: 2, title: 'Маршрутов', value: data?.routeCount ?? 0, icon: 'mdi-transit-connection-variant', color: 'blue' },
-		{ id: 3, title: 'Собрано', value: data?.totalCollectedReadings ?? 0, icon: 'mdi-check-circle-outline', color: 'green' },
-		{ id: 5, title: 'Расход газа', value: data?.consumptionCount ?? 0, unit: 'м³', icon: 'mdi-fire', color: 'blue' },
-		{ id: 4, title: 'Не собрано', value: data?.totalRemainingReadings ?? 0, icon: 'mdi-clock-outline', color: 'orange' },
+		{ id: 3, title: 'Абонентов', value: data?.totalSubscribers ?? 0, icon: 'mdi-account-group-outline', color: 'cyan' },
+		{ id: 4, title: 'Собрано', value: data?.totalCollectedReadings ?? 0, icon: 'mdi-check-circle-outline', color: 'green' },
+		{ id: 5, title: 'Не собрано', value: data?.totalRemainingReadings ?? 0, icon: 'mdi-clock-outline', color: 'orange' },
+		{ id: 6, title: 'Расход газа', value: data?.consumptionCount ?? 0, unit: 'м³', icon: 'mdi-fire', color: 'blue' },
 	];
 });
 
@@ -213,6 +214,11 @@ function getAreaStatus(area: ControllerArea) {
 				&.orange {
 					color: #f97316;
 					background: #ffedd5;
+				}
+
+				&.cyan {
+					color: #0891b2;
+					background: #cffafe;
 				}
 			}
 

@@ -1,4 +1,15 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+
+// Переменные из .env, без которых сборку выпускать нельзя (в SPA значения вшиваются в бандл при сборке)
+const REQUIRED_ENV = [
+	'NUXT_PUBLIC_API_TOKEN',
+	'NUXT_PUBLIC_API_BASE_URL',
+	'NUXT_PUBLIC_CALL_GAS_BASE_URL',
+	'NUXT_PUBLIC_PORTAL_BASE_URL',
+	'NUXT_PUBLIC_NOTIFICATIONS_WS_URL',
+	'NUXT_PUBLIC_STATISTICS_WS_URL',
+];
+
 export default defineNuxtConfig({
 	ssr: false,
 	devServer: {
@@ -27,7 +38,23 @@ export default defineNuxtConfig({
 		},
 		baseURL: process.env.BASE_URL ?? '/',
 	},
-	modules: ['@pinia/nuxt', '@nuxt/eslint', '@nuxt/fonts', 'nuxt-echarts', 'nuxt-aos'],
+	modules: [
+		'@pinia/nuxt', '@nuxt/eslint', '@nuxt/fonts', 'nuxt-echarts', 'nuxt-aos',
+		// Проверка .env: на build/generate роняем сборку, на dev только предупреждаем. На nuxt prepare (npm install) не срабатывает
+		(_options, nuxt) => {
+			nuxt.hook('build:before', () => {
+				if (nuxt.options._prepare) return;
+				const missing = REQUIRED_ENV.filter(key => !process.env[key]?.trim());
+				if (!missing.length) {
+					if (!nuxt.options.dev) console.info(`[env] API: ${process.env.NUXT_PUBLIC_API_BASE_URL}`);
+					return;
+				}
+				const message = `[env] Не заданы переменные окружения (нет .env?): ${missing.join(', ')}`;
+				if (nuxt.options.dev) console.warn(message);
+				else throw new Error(message);
+			});
+		},
+	],
 	runtimeConfig: {
 		public: {
 			ARGV: process.argv,

@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "build": "nuxt build",
-	"build-dev": "nuxt build --dotenv .env.dev",
+    "build-dev": "nuxt build --dotenv .env.dev",
     "dev": "nuxt dev --dotenv .env.dev",
 	"prod": "nuxt dev",
     "generate": "nuxt generate",
@@ -30,6 +30,10 @@
   },
   "devDependencies": {
     "@types/node": "^25.9.1",
-    "sass-embedded": "^1.92.1"
+    "@vite-pwa/assets-generator": "^2.0.0",
+    "@vite-pwa/nuxt": "^2.0.5",
+    "magicast": "^0.5.5",
+    "rolldown": "^1.4.0",
+    "sass-embedded": "^1.105.1"
   }
 }

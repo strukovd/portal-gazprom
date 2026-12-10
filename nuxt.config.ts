@@ -39,7 +39,7 @@ export default defineNuxtConfig({
 		baseURL: process.env.BASE_URL ?? '/',
 	},
 	modules: [
-		'@pinia/nuxt', '@nuxt/eslint', '@nuxt/fonts', 'nuxt-echarts', 'nuxt-aos',
+		'@pinia/nuxt', '@nuxt/eslint', '@nuxt/fonts', 'nuxt-echarts', 'nuxt-aos', '@vite-pwa/nuxt',
 		// Проверка .env: на build/generate роняем сборку, на dev только предупреждаем. На nuxt prepare (npm install) не срабатывает
 		(_options, nuxt) => {
 			nuxt.hook('build:before', () => {
@@ -55,6 +55,23 @@ export default defineNuxtConfig({
 			});
 		},
 	],
+	pwa: {
+		registerType: 'autoUpdate',
+		manifest: {
+			name: 'Портал Газпром',
+			short_name: 'Портал',
+			lang: 'ru',
+			theme_color: '#2563ea',
+			background_color: '#ffffff',
+			display: 'standalone',
+		},
+		pwaAssets: {
+			image: 'public/favicon.svg',
+		},
+		generateSW: {
+			globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+		},
+	},
 	runtimeConfig: {
 		public: {
 			ARGV: process.argv,

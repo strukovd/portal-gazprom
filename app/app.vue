@@ -1,5 +1,6 @@
 <template>
 	<div>
+		<NuxtPwaAssets/>
 		<transition name="modal">
 			<ModalWrapper v-if="appStore.modals.length"/>
 		</transition>

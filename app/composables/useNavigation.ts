@@ -1,5 +1,6 @@
 export type NavigationLink = {
 	title?: string
+	shortTitle?: string // Короткая подпись для нижней навигации на мобильных
 	link?: string
 	icon?: string
 	action?: () => void
@@ -22,13 +23,13 @@ export const useNavigation = () => {
 		}
 
 		return [
-			{ title: 'Панель правления', link: '/', icon: 'mdi-view-dashboard' },
-			{ title: 'Оперативные новости', link: '/news', icon: 'mdi-newspaper' },
+			{ title: 'Панель правления', shortTitle: 'Панель', link: '/', icon: 'mdi-view-dashboard' },
+			{ title: 'Оперативные новости', shortTitle: 'Новости', link: '/news', icon: 'mdi-newspaper' },
 			{ spacer: true, class: 'splitter' },
-			{ title: 'Данные абонента', link: '/profile', icon: 'mdi-account' },
+			{ title: 'Данные абонента', shortTitle: 'Абонент', link: '/profile', icon: 'mdi-account' },
 			{ spacer: true, class: 'splitter' },
 			{ title: 'Тарифы', link: '/tariffs', icon: 'mdi-currency-usd' },
-			{ title: 'Офисы обслуживания', link: '/offices', icon: 'mdi-office-building' },
+			{ title: 'Офисы обслуживания', shortTitle: 'Офисы', link: '/offices', icon: 'mdi-office-building' },
 			{ title: 'Жалобы', link: '/complaints', icon: 'mdi-alert-circle' },
 			{ title: 'Полевые работы', link: '/fieldworks/sectors', icon: 'mdi-clipboard-edit' },
 			{ spacer: true, class: 'spacer' },

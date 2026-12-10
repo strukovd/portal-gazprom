@@ -6,19 +6,21 @@
 					v-if="link.action"
 					type="button"
 					:class="['bn-item', { disabled: link.disabled }]"
+					:aria-label="link.title"
 					@click="handleActionClick(link)"
 				>
 					<BaseIcon :name="link.icon!" size="22"/>
-					<span class="bn-title">{{ link.title }}</span>
+					<span class="bn-title">{{ link.shortTitle ?? link.title }}</span>
 				</button>
 				<NuxtLink
 					v-else
 					:to="link.link"
 					:class="['bn-item', { active: isActiveLink(link), disabled: link.disabled }]"
+					:aria-label="link.title"
 					@click="handleLinkClick(link, $event)"
 				>
 					<BaseIcon :name="link.icon!" size="22"/>
-					<span class="bn-title">{{ link.title }}</span>
+					<span class="bn-title">{{ link.shortTitle ?? link.title }}</span>
 				</NuxtLink>
 			</template>
 
@@ -115,15 +117,19 @@ function openMore() {
 				pointer-events: none;
 			}
 
+			// Не больше 2 строк, остальное обрезается многоточием, чтобы подписи не наезжали друг на друга
 			.bn-title {
+				display: -webkit-box;
+				-webkit-box-orient: vertical;
+				-webkit-line-clamp: 2;
+				line-clamp: 2;
 				max-width: 100%;
 				overflow: hidden;
-				text-overflow: ellipsis;
-				white-space: nowrap;
+				overflow-wrap: anywhere;
+				text-align: center;
 				font-size: .68rem;
 				font-weight: 600;
 				line-height: 1.1;
-				overflow: visible;
 			}
 		}
 	}

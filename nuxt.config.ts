@@ -61,7 +61,7 @@ export default defineNuxtConfig({
 			name: 'Портал Газпром',
 			short_name: 'Портал',
 			lang: 'ru',
-			theme_color: '#2563ea',
+			theme_color: '#F6F7FB',
 			background_color: '#ffffff',
 			display: 'standalone',
 		},

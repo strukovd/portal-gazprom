@@ -75,7 +75,7 @@
 						<template #cell.subscriberId="{ index }">{{ index + 1 }}</template>
 						<template #cell.accountNo="{ row }">
 							<div class="rp-account">
-								<NuxtLink class="rp-account-link" :to="{ path: `/fieldworks/subscribers/${row.accountNo}`, query: { route: routeId, sector: sectorId, ...(fieldworksStore.hasSubordinates ? { controller: fieldworksStore.selectedControllerId } : {}) } }">{{ row.accountNo }}</NuxtLink>
+								<NuxtLink class="rp-account-link" :to="{ path: `/fieldworks/subscribers/${row.accountNo}`, query: { route: routeId, sector: sectorId, ...fieldworksStore.contextQuery } }">{{ row.accountNo }}</NuxtLink>
 								<span v-if="row.status === 'Передано абонентом'" class="rp-account-badge">Абонент</span>
 							</div>
 						</template>
@@ -133,11 +133,11 @@ import { toLocaleDate } from '~/utils/format';
 const route = useRoute();
 const routeId = computed(() => route.params.id);
 const sectorId = computed(() => typeof route.query.sector === 'string' ? route.query.sector : '');
-const controllerQuery = computed(() => fieldworksStore.hasSubordinates && fieldworksStore.selectedControllerId ? `?controller=${encodeURIComponent(fieldworksStore.selectedControllerId)}` : '');
+const contextQueryString = computed(() => { const query = new URLSearchParams(fieldworksStore.contextQuery).toString(); return query ? `?${query}` : ''; });
 const breadcrumbs = computed(() => sectorId.value
 	? [
-		{ title: 'Участки', link: `/fieldworks/sectors${controllerQuery.value}` },
-		{ title: `Участок №${sectorId.value}`, link: `/fieldworks/sectors/${sectorId.value}${controllerQuery.value}` },
+		{ title: 'Участки', link: `/fieldworks/sectors${contextQueryString.value}` },
+		{ title: `Участок №${sectorId.value}`, link: `/fieldworks/sectors/${sectorId.value}${contextQueryString.value}` },
 		{ title: `Маршрут ${routeId.value}`, disabled: true },
 	]
 	: [

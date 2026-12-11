@@ -78,7 +78,7 @@ const subscriber = ref<ControllerSubscriber | null>(null);
 const loading = ref(true);
 const loadError = ref('');
 const historyVersion = ref(0);
-const backLink = computed(() => routeId ? { path: `/fieldworks/routes/${routeId}`, query: { ...(sectorId ? { sector: sectorId } : {}), ...(store.hasSubordinates ? { controller: store.selectedControllerId } : {}) } } : '/fieldworks/routes');
+const backLink = computed(() => routeId ? { path: `/fieldworks/routes/${routeId}`, query: { ...(sectorId ? { sector: sectorId } : {}), ...store.contextQuery } } : '/fieldworks/routes');
 
 onMounted(async () => {
 	try {

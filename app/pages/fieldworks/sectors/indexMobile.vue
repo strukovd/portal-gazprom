@@ -48,7 +48,24 @@
 
 
 		<main class="sm-content">
-			<div class="sm-caption">{{ store.hasSubordinates ? 'Участки контроллёра' : 'Мои участки' }}</div>
+			<section v-if="store.divisionMode" class="sm-divisions">
+				<BaseBreadcrumbs :breadcrumbs="store.divisionBreadcrumbs"/>
+				<div class="sm-division-cards">
+					<DivisionCard
+						v-for="card of store.divisionCards"
+						:key="card.key"
+						:title="card.title"
+						:statistics="card.statistics"
+						:color="card.color"
+						:active="card.active"
+						@click="store.openDivisionCard(card.key)"
+					/>
+				</div>
+			</section>
+
+			<!-- У админа список участков появляется после выбора филиала -->
+			<template v-if="!store.divisionMode || store.selectedDivision">
+			<div class="sm-caption">{{ caption }}</div>
 			<section class="sm-list">
 				<BaseIsland v-for="area of areas" :key="area.areaCode" class="sm-area">
 					<div class="sm-area-heading">
@@ -58,7 +75,8 @@
 						</div>
 						<span class="status">{{ getAreaStatus(area) }}</span>
 					</div>
-					<div class="sm-area-district"><BaseIcon name="mdi-city-variant-outline"/>Не указано</div>
+					<div class="sm-area-district"><BaseIcon name="mdi-city-variant-outline"/>{{ store.regionNames.get(area.areaCode.slice(0, 2)) ?? 'Не указано' }}</div>
+					<div v-if="area.controllers?.length" class="sm-area-controllers"><BaseIcon name="mdi-account-tie-outline"/>{{ area.controllers.map(controller => controller.controllerName).join(', ') }}</div>
 					<div class="sm-route-badges">
 						<span v-for="route of area.routes" :key="route.routeCode" class="badge">{{ route.routeCode }}</span>
 					</div>
@@ -73,22 +91,29 @@
 					<BaseButton prependIcon="mdi-transit-connection-variant" @click="openSector(area.areaCode)">Маршруты участка</BaseButton>
 				</BaseIsland>
 			</section>
+			</template>
 		</main>
 	</section>
 </template>
 
 <script lang="ts" setup>
+import BaseBreadcrumbs from '~/components/common/base/BaseBreadcrumbs.vue';
 import BaseButton from '~/components/common/base/BaseButton.vue';
 import BaseIcon from '~/components/common/base/BaseIcon.vue';
 import BaseIsland from '~/components/common/base/BaseIsland.vue';
 import BaseProgressBar from '~/components/common/base/charts/BaseProgressBar.vue';
 import Incrementator from '~/components/common/Incrementator.vue';
+import DivisionCard from '~/components/fieldworks/DivisionCard.vue';
 import { useFieldworksStore } from '~/stores/FieldworksStore';
 import type { ControllerArea } from '~/types/Portal';
 
 const store = useFieldworksStore();
 const route = useRoute();
 const areas = computed(() => store.areas);
+const caption = computed(() => {
+	if (store.divisionMode) return `Участки: ${store.selectedRegionName ?? store.selectedDivisionName}`;
+	return store.hasSubordinates ? 'Участки контроллёра' : 'Мои участки';
+});
 const statistics = computed(() => store.statistics ?? { areaCount: 0, routeCount: 0, totalSubscribers: 0, totalCollectedReadings: 0, totalRemainingReadings: 0, totalCollectionPercentage: 0, consumptionCount: 0 });
 
 onMounted(() => store.fetchForRole(typeof route.query.controller === 'string' ? route.query.controller : undefined));
@@ -102,7 +127,7 @@ function getAreaStatus(area: ControllerArea) {
 	return area.statistics.remainingReadings ? 'В работе' : 'Выполнено';
 }
 function openSector(id: string) {
-	navigateTo({ path: `/fieldworks/sectors/${id}`, query: store.hasSubordinates ? { controller: store.selectedControllerId } : {} });
+	navigateTo({ path: `/fieldworks/sectors/${id}`, query: store.contextQuery });
 }
 
 </script>
@@ -221,6 +246,18 @@ function openSector(id: string) {
 	.sm-content {
 		padding:0 1em 1.5em;
 
+		.sm-divisions {
+			display: grid;
+			gap: .8em;
+			margin-bottom: 1.4em;
+
+			.sm-division-cards {
+				display: grid;
+				grid-template-columns: repeat(auto-fill, minmax(min(100%, 15em), 1fr));
+				gap: .8em;
+			}
+		}
+
 		.sm-caption {
 			margin-bottom:1em;
 			color: #94a3b8;
@@ -263,6 +300,15 @@ function openSector(id: string) {
 					gap: .35em;
 					margin-top: .45em;
 					color: #94a3b8;
+					font-size: .8rem;
+				}
+
+				.sm-area-controllers {
+					display: flex;
+					align-items: flex-start;
+					gap: .35em;
+					margin-top: .35em;
+					color: #475569;
 					font-size: .8rem;
 				}
 

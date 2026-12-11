@@ -1,4 +1,4 @@
-import type { ControllerGroupsResponse, ControllerAreasResponse, RouteDetailsResponse } from '~/types/Portal';
+import type { ControllerGroupsResponse, ControllerAreasResponse, RouteDetailsResponse, DivisionInfoResponse, DivisionAreasResponse } from '~/types/Portal';
 
 export type UserRoles = `ADMIN` | `CONTRACTOR` | `CONTROLLER` | `CALLCENTER` | `CALLCENTER_MANAGER` | `CALLCENTER_COMPLAINT_ASSIGNEE`;
 export type AuthBody = {
@@ -202,6 +202,23 @@ export const portal = {
 
 		return $fetchApi<ControllerAreasResponse>(`/v1/portal/controllers/areas`, {
 			query: { userName },
+			method: 'GET'
+		});
+	},
+
+	fetchDivisions() { // v2: филиалы с районами (только ADMIN)
+		const { $fetchApi } = useNuxtApp();
+
+		return $fetchApi<DivisionInfoResponse>('/v2/portal/controllers/info', {
+			method: 'GET'
+		});
+	},
+
+	fetchDivisionAreas(divisionKey: string) { // v2: участки филиала по всем контроллёрам (только ADMIN)
+		const { $fetchApi } = useNuxtApp();
+
+		return $fetchApi<DivisionAreasResponse>('/v2/portal/controllers/areas', {
+			query: { filter: 'region', value: divisionKey }, // filter=region на бэке означает филиал
 			method: 'GET'
 		});
 	},

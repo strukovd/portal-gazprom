@@ -26,7 +26,7 @@
 					</div>
 					<div class="sp-summary-item">
 						<div class="sp-summary-label">Район</div>
-						<div class="sp-summary-value"><BaseIcon name="mdi-city-variant-outline" size="1em"/>Не указано</div>
+						<div class="sp-summary-value"><BaseIcon name="mdi-city-variant-outline" size="1em"/>{{ fieldworksStore.regionNames.get(String(sectorId).slice(0, 2)) ?? 'Не указано' }}</div>
 					</div>
 					<div class="sp-summary-item">
 						<div class="sp-summary-label">Маршрутов</div>
@@ -95,7 +95,7 @@ const sectorId = computed(() => route.params.id);
 const loading = ref(true);
 const sector = computed<ControllerArea | null>(() => fieldworksStore.areas.find(item => item.areaCode === String(sectorId.value)) ?? null);
 const fieldworksStore = useFieldworksStore();
-const sectorsLink = computed(() => `/fieldworks/sectors${fieldworksStore.hasSubordinates && fieldworksStore.selectedControllerId ? `?controller=${encodeURIComponent(fieldworksStore.selectedControllerId)}` : ''}`);
+const sectorsLink = computed(() => { const query = new URLSearchParams(fieldworksStore.contextQuery).toString(); return `/fieldworks/sectors${query ? `?${query}` : ''}`; });
 
 onMounted(async () => {
 	loading.value = true;
@@ -107,7 +107,7 @@ onMounted(async () => {
 function openRoute(id: string) {
 	navigateTo({
 		path: `/fieldworks/routes/${id}`,
-		query: { sector: String(sectorId.value), ...(fieldworksStore.hasSubordinates ? { controller: fieldworksStore.selectedControllerId } : {}) },
+		query: { sector: String(sectorId.value), ...fieldworksStore.contextQuery },
 	});
 }
 

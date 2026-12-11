@@ -2,6 +2,12 @@
 	<section id="sectors-page">
 		<main class="page-blocks">
 			<template v-if="loading">
+				<section v-if="fieldworksStore.divisionMode" class="sp-divisions">
+					<div class="sp-division-cards">
+						<BaseSkeleton v-for="item of 5" :key="item" height="11em" borderRadius="14px"/>
+					</div>
+				</section>
+
 				<section class="sp-stats">
 					<BaseIsland v-for="item of statsData" :key="item.id" class="sp-stat sp-stat-skeleton">
 						<BaseSkeleton width="3em" height="3em" borderRadius="50%"/>
@@ -29,7 +35,23 @@
 			</template>
 
 			<template v-else>
+				<section v-if="fieldworksStore.divisionMode" class="sp-divisions">
+					<BaseBreadcrumbs :breadcrumbs="fieldworksStore.divisionBreadcrumbs"/>
+					<div class="sp-division-cards">
+						<DivisionCard
+							v-for="card of fieldworksStore.divisionCards"
+							:key="card.key"
+							:title="card.title"
+							:statistics="card.statistics"
+							:color="card.color"
+							:active="card.active"
+							@click="fieldworksStore.openDivisionCard(card.key)"
+						/>
+					</div>
+				</section>
+
 				<div v-if="fieldworksStore.hasSubordinates" class="sp-caption">Выбранный контроллёр</div>
+				<div v-else-if="fieldworksStore.divisionMode" class="sp-caption">{{ fieldworksStore.selectedRegionName ?? fieldworksStore.selectedDivisionName ?? 'Все филиалы' }}</div>
 				<section class="sp-stats">
 					<BaseIsland v-for="item of statsData" :key="item.id" class="sp-stat">
 						<div :class="['sp-stat-icon', item.color]">
@@ -42,6 +64,8 @@
 					</BaseIsland>
 				</section>
 
+				<!-- У админа список участков появляется после выбора филиала -->
+				<template v-if="!fieldworksStore.divisionMode || fieldworksStore.selectedDivision">
 				<section class="sp-caption">
 					<span class="sp-caption-text">Участки</span>
 					<span class="sp-caption-date">Не указано</span>
@@ -57,7 +81,11 @@
 								</div>
 								<div class="sp-area-line">
 									<BaseIcon name="mdi-city-variant-outline" size="1em"/>
-									<span class="sp-area-text">Не указано</span>
+									<span class="sp-area-text">{{ fieldworksStore.regionNames.get(item.areaCode.slice(0, 2)) ?? 'Не указано' }}</span>
+								</div>
+								<div v-if="item.controllers?.length" class="sp-controllers-line">
+									<BaseIcon name="mdi-account-tie-outline" size="1em"/>
+									<span class="sp-controllers-text">{{ item.controllers.map(controller => controller.controllerName).join(', ') }}</span>
 								</div>
 							</div>
 							<div class="sp-badge">{{ getAreaStatus(item) }}</div>
@@ -98,18 +126,21 @@
 						<BaseButton class="sp-route-button" prependIcon="mdi-transit-connection-variant" @click="openSector(item.areaCode)">Маршруты участка</BaseButton>
 					</BaseIsland>
 				</section>
+				</template>
 			</template>
 		</main>
 	</section>
 </template>
 
 <script lang="ts" setup>
+import BaseBreadcrumbs from '~/components/common/base/BaseBreadcrumbs.vue';
 import BaseButton from '~/components/common/base/BaseButton.vue';
 import BaseIcon from '~/components/common/base/BaseIcon.vue';
 import BaseIsland from '~/components/common/base/BaseIsland.vue';
 import BaseProgressBar from '~/components/common/base/charts/BaseProgressBar.vue';
 import BaseSkeleton from '~/components/common/base/BaseSkeleton.vue';
 import Incrementator from '~/components/common/Incrementator.vue';
+import DivisionCard from '~/components/fieldworks/DivisionCard.vue';
 import { useFieldworksStore } from '~/stores/FieldworksStore';
 import type { ControllerArea } from '~/types/Portal';
 
@@ -146,7 +177,7 @@ const statsData = computed(() => {
 });
 
 function openSector(id: string) {
-	navigateTo({ path: `/fieldworks/sectors/${id}`, query: fieldworksStore.hasSubordinates ? { controller: fieldworksStore.selectedControllerId } : {} });
+	navigateTo({ path: `/fieldworks/sectors/${id}`, query: fieldworksStore.contextQuery });
 }
 
 function toPercent(progress = 0, total = 0) {
@@ -172,6 +203,18 @@ function getAreaStatus(area: ControllerArea) {
 		display: grid;
 		gap: 1.4em;
 		margin: 1em 0;
+	}
+
+	.sp-divisions {
+		display: grid;
+		gap: .8em;
+		min-width: 0;
+
+		.sp-division-cards {
+			display: grid;
+			grid-template-columns: repeat(auto-fill, minmax(min(100%, 15em), 1fr));
+			gap: 1em;
+		}
 	}
 
 	.sp-stats {
@@ -317,6 +360,16 @@ function getAreaStatus(area: ControllerArea) {
 						color: #94a3b8;
 						font-size: .82rem;
 						font-weight: 700;
+					}
+
+					.sp-controllers-line {
+						display: flex;
+						align-items: flex-start;
+						gap: .35em;
+						margin-top: .35em;
+						color: #475569;
+						font-size: .82rem;
+						font-weight: 600;
 					}
 				}
 

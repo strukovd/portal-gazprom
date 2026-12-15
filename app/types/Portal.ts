@@ -79,12 +79,14 @@ export type ControllerArea = {
 	controllers?: { controllerId: string; controllerName: string }[]; // Только в v2 (участки филиала)
 };
 
-// v2: филиалы и их районы (префикс участка -> название района). Статистику из info не используем,
+// v2: дерево филиалов. В regions лежат районы (prefix -> название) и вложенные филиалы (key),
+// например Баткенская ЭГС внутри Ошгаза. Статистику из info не используем,
 // считаем сами по участкам, чтобы цифры плиток совпадали со списком участков
+export type DivisionRegion = { prefix: string; regionName: string };
 export type DivisionInfo = {
 	key: string;
 	name: string;
-	regions: { prefix: string; regionName: string }[];
+	regions: (DivisionRegion | DivisionInfo)[];
 };
 export type DivisionInfoResponse = ControllerResponse<DivisionInfo[]>;
 export type DivisionAreasResponse = ControllerResponse<ControllerArea[]>;

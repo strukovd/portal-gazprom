@@ -3,7 +3,7 @@ import type { Socket } from 'socket.io-client';
 import { portal } from '~/services/portal';
 import { statistics as statisticsService, type StatisticsUpdatePayload } from '~/services/statistics';
 import { useUserStore } from '~/stores/UserStore';
-import type { ControllerArea, ControllerGroup, ControllerAreasPayload, DivisionInfo, RouteDetailsPayload } from '~/types/Portal';
+import type { ControllerArea, ControllerGroup, ControllerAreasPayload, DivisionInfo, DivisionRegion, RouteDetailsPayload } from '~/types/Portal';
 
 // Сводка по набору участков. Маршрут, лежащий в нескольких участках, учитывается один раз
 function summarizeAreas(areas: ControllerArea[]) {
@@ -28,6 +28,15 @@ function summarizeAreas(areas: ControllerArea[]) {
 }
 export type AreasSummary = ReturnType<typeof summarizeAreas>;
 const DIVISION_COLORS = ['#2563eb', '#9333ea', '#16a34a', '#f97316', '#0891b2'];
+
+function isDivision(child: DivisionRegion | DivisionInfo): child is DivisionInfo {
+	return 'key' in child;
+}
+
+// Ключи всех филиалов дерева, включая вложенные
+function divisionKeys(nodes: DivisionInfo[]): string[] {
+	return nodes.flatMap(node => [node.key, ...divisionKeys(node.regions.filter(isDivision))]);
+}
 
 export const useFieldworksStore = defineStore('fieldworks', () => {
 	const areasData = ref<ControllerAreasPayload | null>(null);
@@ -107,50 +116,70 @@ export const useFieldworksStore = defineStore('fieldworks', () => {
 	});
 	const currentData = computed(() => loadedUserName.value === userName.value ? areasData.value : null);
 	const allDivisionAreas = computed(() => Object.values(divisionAreas.value).flat());
-	const regionNames = computed(() => new Map(divisions.value.flatMap(division => division.regions.map(region => [region.prefix, region.regionName]))));
+	// Все филиалы дерева по ключу: сам узел, цепочка от верхнего филиала (для хлебных крошек) и индекс цвета верхнего филиала
+	const divisionNodes = computed(() => {
+		const nodes = new Map<string, { node: DivisionInfo; path: DivisionInfo[]; colorIndex: number }>();
+		const walk = (list: DivisionInfo[], path: DivisionInfo[], colorIndex?: number) => list.forEach((node, index) => {
+			nodes.set(node.key, { node, path: [...path, node], colorIndex: colorIndex ?? index });
+			walk(node.regions.filter(isDivision), [...path, node], colorIndex ?? index);
+		});
+		walk(divisions.value, []);
+		return nodes;
+	});
+	const regionNames = computed(() => new Map([...divisionNodes.value.values()].flatMap(({ node }) => node.regions
+		.filter(region => !isDivision(region))
+		.map(region => [(region as DivisionRegion).prefix, (region as DivisionRegion).regionName]))));
+	const selectedNode = computed(() => selectedDivision.value ? divisionNodes.value.get(selectedDivision.value) ?? null : null);
+	// Участки филиала вместе с участками вложенных филиалов (Ошгаз включает Баткенскую ЭГС)
+	function nodeAreas(node: DivisionInfo): ControllerArea[] {
+		return [...(divisionAreas.value[node.key] ?? []), ...node.regions.filter(isDivision).flatMap(nodeAreas)];
+	}
 	const areas = computed(() => {
 		if (divisionMode.value) {
-			if (!selectedDivision.value) return allDivisionAreas.value;
-			const list = divisionAreas.value[selectedDivision.value] ?? [];
+			if (!selectedNode.value) return allDivisionAreas.value;
+			const list = nodeAreas(selectedNode.value.node);
 			return selectedRegion.value ? list.filter(area => area.areaCode.startsWith(selectedRegion.value!)) : list;
 		}
 		return currentData.value?.controllers.flatMap(controller => controller.areas) ?? [];
 	});
-	// Плитки навигации: филиалы, а внутри филиала его районы (по префиксу кода участка, только непустые)
+	// Плитки навигации: верхние филиалы, а внутри филиала его районы (по префиксу кода участка, только непустые)
+	// и вложенные филиалы, в которые можно провалиться дальше. Всё внутри окрашивается в цвет верхнего филиала
 	const divisionCards = computed(() => {
-		if (!selectedDivision.value) {
-			return divisions.value.map((division, index) => ({
-				key: division.key,
-				title: division.name,
-				color: DIVISION_COLORS[index % DIVISION_COLORS.length]!,
-				active: false,
-				statistics: summarizeAreas(divisionAreas.value[division.key] ?? []),
-			}));
-		}
-		// Районы окрашиваются в цвет своего филиала
-		const divisionIndex = Math.max(divisions.value.findIndex(division => division.key === selectedDivision.value), 0);
-		const list = divisionAreas.value[selectedDivision.value] ?? [];
-		const prefixes = [...new Set(list.map(area => area.areaCode.slice(0, 2)))].sort();
-		return prefixes.map(prefix => ({
-			key: prefix,
-			title: regionNames.value.get(prefix) ?? `Район ${prefix}`,
-			color: DIVISION_COLORS[divisionIndex % DIVISION_COLORS.length]!,
-			active: prefix === selectedRegion.value,
-			statistics: summarizeAreas(list.filter(area => area.areaCode.startsWith(prefix))),
-		}));
+		const divisionCard = (node: DivisionInfo, colorIndex: number) => ({
+			key: node.key,
+			title: node.name,
+			color: DIVISION_COLORS[colorIndex % DIVISION_COLORS.length]!,
+			active: false,
+			statistics: summarizeAreas(nodeAreas(node)),
+		});
+		if (!selectedNode.value) return divisions.value.map(divisionCard);
+
+		const { node, colorIndex } = selectedNode.value;
+		const ownAreas = divisionAreas.value[node.key] ?? [];
+		const prefixes = [...new Set(ownAreas.map(area => area.areaCode.slice(0, 2)))].sort();
+		return [
+			...prefixes.map(prefix => ({
+				key: prefix,
+				title: regionNames.value.get(prefix) ?? `Район ${prefix}`,
+				color: DIVISION_COLORS[colorIndex % DIVISION_COLORS.length]!,
+				active: prefix === selectedRegion.value,
+				statistics: summarizeAreas(ownAreas.filter(area => area.areaCode.startsWith(prefix))),
+			})),
+			...node.regions.filter(isDivision).map(child => divisionCard(child, colorIndex)),
+		];
 	});
-	const selectedDivisionName = computed(() => divisions.value.find(division => division.key === selectedDivision.value)?.name ?? selectedDivision.value);
+	const selectedDivisionName = computed(() => selectedNode.value?.node.name ?? selectedDivision.value);
 	const selectedRegionName = computed(() => selectedRegion.value ? regionNames.value.get(selectedRegion.value) ?? `Район ${selectedRegion.value}` : null);
 	const divisionBreadcrumbs = computed(() => [
 		{ title: 'Все филиалы', link: '/fieldworks/sectors' },
-		...(selectedDivision.value ? [{ title: selectedDivisionName.value!, link: `/fieldworks/sectors?division=${encodeURIComponent(selectedDivision.value)}` }] : []),
+		...(selectedNode.value?.path ?? []).map(node => ({ title: node.name, link: `/fieldworks/sectors?division=${encodeURIComponent(node.key)}` })),
 		...(selectedRegion.value ? [{ title: selectedRegionName.value! }] : []),
 	]);
 
-	// Клик по плитке: филиал -> его районы, район -> его участки (повторный клик по району снимает выбор)
+	// Клик по плитке: филиал (в т.ч. вложенный) -> его районы, район -> его участки (повторный клик по району снимает выбор)
 	function openDivisionCard(key: string) {
-		if (!selectedDivision.value) return navigateTo({ query: { division: key } });
-		return navigateTo({ query: { division: selectedDivision.value, ...(selectedRegion.value === key ? {} : { region: key }) } });
+		if (divisionNodes.value.has(key)) return navigateTo({ query: { division: key } });
+		return navigateTo({ query: { division: selectedDivision.value ?? undefined, ...(selectedRegion.value === key ? {} : { region: key }) } });
 	}
 
 	// Query, который страницы полевых работ передают друг другу, чтобы не терять контекст при переходах
@@ -222,11 +251,12 @@ export const useFieldworksStore = defineStore('fieldworks', () => {
 			try {
 				const info = await portal.fetchDivisions();
 				if (!info.success) throw new Error('Не удалось загрузить список филиалов');
-				const responses = await Promise.all(info.data.map(division => portal.fetchDivisionAreas(division.key)));
+				const keys = divisionKeys(info.data);
+				const responses = await Promise.all(keys.map(key => portal.fetchDivisionAreas(key)));
 				if (session !== sessionId) return;
 				if (responses.some(response => !response.success)) throw new Error('Не удалось загрузить участки филиалов');
 				divisions.value = info.data;
-				divisionAreas.value = Object.fromEntries(info.data.map((division, index) => [division.key, responses[index]!.data]));
+				divisionAreas.value = Object.fromEntries(keys.map((key, index) => [key, responses[index]!.data]));
 				divisionsLoaded = true;
 			}
 			finally {

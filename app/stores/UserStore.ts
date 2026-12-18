@@ -4,6 +4,7 @@ type UserData = {
 	login: string;
 	role: 'ADMIN' | 'CALLCENTER' | 'CALLCENTER_MANAGER' | 'CONTRACTOR' | 'CONTROLLER' | 'CALLCENTER_COMPLAINT_ASSIGNEE';
 	userName: string | null,
+	position?: string | null, // Должность (из /auth), например «Руководитель ЦА»
 	contractorId: unknown,
 	officeId: unknown
 }

@@ -56,10 +56,14 @@ export const useFieldworksStore = defineStore('fieldworks', () => {
 	let statisticsSubscribers = 0;
 	let statisticsCloseTimer: ReturnType<typeof setTimeout> | null = null;
 
-	// Режим филиалов (ADMIN): участки всех филиалов из v2 грузятся один раз,
+	// Режим филиалов (ADMIN и руководитель ЦА): участки всех филиалов из v2 грузятся один раз,
 	// выбранные филиал и район берутся из URL (?division=bishkek&region=01)
 	const router = useRouter();
-	const divisionMode = computed(() => useUserStore().userData?.role === 'ADMIN');
+	// Плитки филиалов видят админы и руководители ЦА (контроллёры с такой должностью), так же проверяет бэк
+	const divisionMode = computed(() => {
+		const user = useUserStore().userData;
+		return user?.role === 'ADMIN' || (user?.role === 'CONTROLLER' && user.position === 'Руководитель ЦА');
+	});
 	const divisions = ref<DivisionInfo[]>([]);
 	const divisionAreas = ref<Record<string, ControllerArea[]>>({});
 	let divisionsLoaded = false;
